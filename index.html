@@ -1,1 +1,912 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Ahorcado con preguntas — Tabla Periódica</title>
+    <style>
+      button, [role="button"] { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #f2f4f1;
+        --panel: #ffffff;
+        --ink: #17251f;
+        --muted: #5c6f66;
+        --line: #d7ded9;
+        --accent: #0e7a4f;
+        --accent-ink: #ffffff;
+        --tile: #0e7a4f;
+        --tile-ink: #eafff3;
+        --bad: #c0392b;
+        --good: #0e7a4f;
+        --key: #eef2ef;
+        --key-ink: #17251f;
+        --key-used-good: #bfe6d2;
+        --key-used-bad: #f3c7c0;
+        --shadow: 0 10px 30px rgba(23, 37, 31, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1512;
+          --panel: #16211c;
+          --ink: #e8f2ec;
+          --muted: #9db3a7;
+          --line: #2a3a32;
+          --accent: #2fbf82;
+          --accent-ink: #06231a;
+          --tile: #123528;
+          --tile-ink: #d9ffe9;
+          --bad: #ff7a6b;
+          --good: #2fbf82;
+          --key: #1e2d26;
+          --key-ink: #e8f2ec;
+          --key-used-good: #14503a;
+          --key-used-bad: #5c2a24;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 20px 16px 32px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 22px 18px 20px;
+      }
+      h1 {
+        font-size: 1.55rem;
+        line-height: 1.15;
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: .95rem;
+      }
+      .modes {
+        display: flex;
+        background: var(--key);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px;
+        gap: 4px;
+        margin-bottom: 18px;
+      }
+      .modes button {
+        flex: 1;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 600;
+        font-size: .92rem;
+        padding: 8px 6px;
+        cursor: pointer;
+      }
+      .modes button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-ink);
+      }
+      .stage {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+        margin-bottom: 6px;
+      }
+      .tile {
+        flex: 0 0 108px;
+        background: var(--tile);
+        color: var(--tile-ink);
+        border-radius: 12px;
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 128px;
+      }
+      .tile .tile-label {
+        font-size: .78rem;
+        font-weight: 600;
+        text-align: center;
+        opacity: .92;
+        line-height: 1.25;
+      }
+      .tile .num-big {
+        font-size: 2.6rem;
+        font-weight: 800;
+        text-align: center;
+        line-height: 1;
+        letter-spacing: .01em;
+      }
+      .gallows {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--key);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-height: 128px;
+      }
+      .gallows svg { width: 118px; height: 118px; }
+      .gallows .frame { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; fill: none; }
+      .gallows .body-part { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; fill: none; }
+      #parts > * { display: none; }
+      #parts > *.on { display: block; }
+      /* Indicador de turno */
+      .turn-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        background: var(--key);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin: 12px 0 2px;
+      }
+      .turn-text {
+        font-size: .95rem;
+        font-weight: 700;
+      }
+      .turn-steps {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .step-chip {
+        font-size: .8rem;
+        font-weight: 800;
+        padding: 3px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+      }
+      .step-chip.on {
+        background: var(--accent);
+        border-color: transparent;
+        color: var(--accent-ink);
+      }
+      .step-arrow { color: var(--muted); font-weight: 800; font-size: .85rem; }
+      .status {
+        text-align: center;
+        font-size: .95rem;
+        color: var(--muted);
+        margin: 10px 0 2px;
+        min-height: 1.3em;
+      }
+      .status strong { color: var(--ink); }
+      .status .lose { color: var(--bad); }
+      .status .win { color: var(--good); }
+      .word {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        margin: 12px 0 18px;
+      }
+      .slot {
+        width: 30px;
+        height: 40px;
+        border-bottom: 3px solid var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      .slot.miss { color: var(--bad); border-color: var(--bad); }
+      /* Secciones de turno: letras y preguntas */
+      .turn-sec {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 14px;
+      }
+      .turn-sec.active {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--key-used-good);
+      }
+      .turn-sec.dim { opacity: .5; }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .sec-title {
+        font-size: .98rem;
+        font-weight: 800;
+        margin: 0;
+      }
+      .sec-note {
+        font-size: .82rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-align: right;
+      }
+      .turn-sec.active .sec-note { color: var(--accent); }
+      .keyboard {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .krow { display: flex; justify-content: center; gap: 5px; }
+      .key {
+        flex: 1 1 0;
+        max-width: 46px;
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--key);
+        color: var(--key-ink);
+        font: inherit;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        padding: 0;
+      }
+      .key:disabled { cursor: default; opacity: .85; }
+      .key.hit { background: var(--key-used-good); border-color: transparent; }
+      .key.miss { background: var(--key-used-bad); border-color: transparent; opacity: .65; }
+      .qgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .qbtn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--key);
+        color: var(--key-ink);
+        font: inherit;
+        font-weight: 600;
+        font-size: .88rem;
+        line-height: 1.25;
+        padding: 8px 10px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .qbtn:disabled { cursor: default; }
+      .qbadge {
+        flex: 0 0 auto;
+        font-weight: 800;
+        font-size: .8rem;
+        padding: 2px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+      }
+      .qbtn.asked-yes .qbadge { background: var(--key-used-good); border-color: transparent; color: var(--ink); }
+      .qbtn.asked-no .qbadge { background: var(--key-used-bad); border-color: transparent; color: var(--ink); }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .score { font-size: .95rem; color: var(--muted); margin: 0; }
+      .score strong { color: var(--ink); font-size: 1.05rem; }
+      .new-btn {
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font: inherit;
+        font-weight: 700;
+        font-size: .95rem;
+        padding: 10px 20px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      /* Saltar pregunta */
+      .skip-btn {
+        width: 100%;
+        margin-top: 8px;
+        border: 1px dashed var(--line);
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 700;
+        font-size: .9rem;
+        padding: 10px 12px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .skip-btn:disabled { cursor: default; opacity: .55; }
+      .turn-sec.active .skip-btn { border-color: var(--accent); color: var(--accent); }
+      /* Elementos clasificados por grupo */
+      .classified { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+      .classified h2 { font-size: 1.05rem; margin: 0 0 4px; }
+      .classified .csub { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+      .cat-group {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        background: var(--panel);
+      }
+      .cat-group.all-out { opacity: .55; }
+      .cat-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+      }
+      .cat-title { font-size: .92rem; font-weight: 800; margin: 0; }
+      .cat-tag {
+        font-size: .75rem;
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .elem-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+      .elem-chip {
+        font-size: .82rem;
+        font-weight: 600;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--key);
+        color: var(--key-ink);
+      }
+      .elem-chip b { font-weight: 800; }
+      .elem-chip.out {
+        text-decoration: line-through;
+        text-decoration-thickness: 2px;
+        opacity: .42;
+      }
+      .remaining-line { font-size: .88rem; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
+      .remaining-line span { color: var(--muted); font-weight: 600; }
+      @media (max-width: 420px) {
+        .qgrid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 380px) {
+        .tile { flex-basis: 92px; min-height: 116px; }
+        .tile .num-big { font-size: 2.2rem; }
+        .slot { width: 26px; height: 36px; font-size: 1.2rem; }
+        .key { font-size: .92rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="panel" aria-label="Ahorcado con preguntas de la tabla periódica">
+        <h1>Ahorcado con preguntas</h1>
+        <p class="sub">Un solo juego, juntos: solo tienes el número atómico, sin decirte dónde está el elemento. Ve alternando <strong>una letra</strong> y <strong>una pregunta</strong> de sí o no — o <strong>salta la pregunta</strong> si no la necesitas — y apóyate en la lista clasificada de abajo: solo con las <strong>preguntas</strong> se van <strong>tachando</strong> los elementos que ya no coinciden.</p>
 
+        <div class="modes" role="group" aria-label="Qué adivinar con las letras">
+          <button type="button" id="mode-name" aria-pressed="true">Adivina el nombre</button>
+          <button type="button" id="mode-symbol" aria-pressed="false">Adivina el símbolo</button>
+        </div>
+
+        <div class="stage">
+          <div class="tile" aria-label="Número atómico del elemento">
+            <div class="tile-label">Número atómico</div>
+            <div class="num-big" id="tile-num">—</div>
+          </div>
+          <div class="gallows" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <line class="frame" x1="14" y1="112" x2="62" y2="112" />
+              <line class="frame" x1="26" y1="112" x2="26" y2="12" />
+              <line class="frame" x1="26" y1="12" x2="84" y2="12" />
+              <line class="frame" x1="84" y1="12" x2="84" y2="28" />
+              <g id="parts">
+                <circle class="body-part" cx="84" cy="38" r="10" />
+                <line class="body-part" x1="84" y1="48" x2="84" y2="76" />
+                <line class="body-part" x1="84" y1="56" x2="68" y2="66" />
+                <line class="body-part" x1="84" y1="56" x2="100" y2="66" />
+                <line class="body-part" x1="84" y1="76" x2="70" y2="94" />
+                <line class="body-part" x1="84" y1="76" x2="98" y2="94" />
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="turn-banner" aria-live="polite">
+          <span class="turn-text" id="turn-text">Turno 1 · Te toca una letra</span>
+          <span class="turn-steps" aria-hidden="true">
+            <span class="step-chip on" id="chip-letter">Letra</span>
+            <span class="step-arrow">→</span>
+            <span class="step-chip" id="chip-question">Pregunta</span>
+            <span class="step-arrow">→</span>
+            <span class="step-chip">Letra</span>
+            <span class="step-arrow">→</span>
+            <span class="step-chip">Pregunta</span>
+          </span>
+        </div>
+
+        <p class="status" id="status" role="status">Elige una letra para empezar.</p>
+        <div class="word" id="word" aria-label="Palabra por adivinar"></div>
+
+        <div class="turn-sec active" id="sec-letters">
+          <div class="sec-head">
+            <p class="sec-title">Letras</p>
+            <span class="sec-note" id="note-letters">Te toca</span>
+          </div>
+          <div class="keyboard" id="keyboard"></div>
+        </div>
+
+        <div class="turn-sec dim" id="sec-questions">
+          <div class="sec-head">
+            <p class="sec-title">Preguntas de sí o no</p>
+            <span class="sec-note" id="note-questions">Espera tu turno</span>
+          </div>
+          <div class="qgrid" id="qgrid"></div>
+          <button type="button" class="skip-btn" id="skip-question">Saltar pregunta → seguir con una letra</button>
+        </div>
+
+        <div class="bar">
+          <p class="score">Ganadas <strong id="wins">0</strong> · Perdidas <strong id="losses">0</strong></p>
+          <button type="button" class="new-btn" id="new-game">Nuevo elemento</button>
+        </div>
+
+        <div class="classified" aria-label="Elementos clasificados por grupo">
+          <h2>Elementos clasificados por grupo</h2>
+          <p class="csub">Los 41 elementos del juego, ordenados por su grupo en la tabla periódica, sin decirte en cuál está el tuyo. Solo conforme haces <strong>preguntas de sí o no</strong>, los que ya no coinciden con las respuestas se <strong>tachan</strong>: las letras que pruebas no tachan nada. Los que quedan sin tachar son tus opciones.</p>
+          <p class="remaining-line" id="remaining-line" aria-live="polite">Quedan <strong id="remaining-count">41</strong> <span>de 41 posibles</span></p>
+          <div id="classified-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // a: [radiactivo, vida diaria, conductor, aislante, metal, gas, líquido, esencial para el cuerpo]
+      var ELEMENTS = [
+        { n: 1, sym: "H", name: "HIDROGENO", a: [0,1,0,1,0,1,0,1] },
+        { n: 2, sym: "He", name: "HELIO", a: [0,1,0,1,0,1,0,0] },
+        { n: 3, sym: "Li", name: "LITIO", a: [0,1,1,0,1,0,0,0] },
+        { n: 4, sym: "Be", name: "BERILIO", a: [0,0,1,0,1,0,0,0] },
+        { n: 5, sym: "B", name: "BORO", a: [0,1,0,1,0,0,0,0] },
+        { n: 6, sym: "C", name: "CARBONO", a: [0,1,1,0,0,0,0,1] },
+        { n: 7, sym: "N", name: "NITROGENO", a: [0,1,0,1,0,1,0,1] },
+        { n: 8, sym: "O", name: "OXIGENO", a: [0,1,0,1,0,1,0,1] },
+        { n: 9, sym: "F", name: "FLUOR", a: [0,1,0,1,0,1,0,0] },
+        { n: 10, sym: "Ne", name: "NEON", a: [0,1,0,1,0,1,0,0] },
+        { n: 11, sym: "Na", name: "SODIO", a: [0,1,1,0,1,0,0,1] },
+        { n: 12, sym: "Mg", name: "MAGNESIO", a: [0,1,1,0,1,0,0,1] },
+        { n: 13, sym: "Al", name: "ALUMINIO", a: [0,1,1,0,1,0,0,0] },
+        { n: 14, sym: "Si", name: "SILICIO", a: [0,1,0,1,0,0,0,0] },
+        { n: 15, sym: "P", name: "FOSFORO", a: [0,1,0,1,0,0,0,1] },
+        { n: 16, sym: "S", name: "AZUFRE", a: [0,1,0,1,0,0,0,1] },
+        { n: 17, sym: "Cl", name: "CLORO", a: [0,1,0,1,0,1,0,1] },
+        { n: 18, sym: "Ar", name: "ARGON", a: [0,1,0,1,0,1,0,0] },
+        { n: 19, sym: "K", name: "POTASIO", a: [0,1,1,0,1,0,0,1] },
+        { n: 20, sym: "Ca", name: "CALCIO", a: [0,1,1,0,1,0,0,1] },
+        { n: 24, sym: "Cr", name: "CROMO", a: [0,1,1,0,1,0,0,0] },
+        { n: 25, sym: "Mn", name: "MANGANESO", a: [0,1,1,0,1,0,0,1] },
+        { n: 26, sym: "Fe", name: "HIERRO", a: [0,1,1,0,1,0,0,1] },
+        { n: 27, sym: "Co", name: "COBALTO", a: [0,1,1,0,1,0,0,1] },
+        { n: 28, sym: "Ni", name: "NIQUEL", a: [0,1,1,0,1,0,0,0] },
+        { n: 29, sym: "Cu", name: "COBRE", a: [0,1,1,0,1,0,0,1] },
+        { n: 30, sym: "Zn", name: "ZINC", a: [0,1,1,0,1,0,0,1] },
+        { n: 35, sym: "Br", name: "BROMO", a: [0,0,0,1,0,0,1,0] },
+        { n: 47, sym: "Ag", name: "PLATA", a: [0,1,1,0,1,0,0,0] },
+        { n: 50, sym: "Sn", name: "ESTAÑO", a: [0,1,1,0,1,0,0,0] },
+        { n: 53, sym: "I", name: "YODO", a: [0,1,0,1,0,0,0,1] },
+        { n: 54, sym: "Xe", name: "XENON", a: [0,0,0,1,0,1,0,0] },
+        { n: 55, sym: "Cs", name: "CESIO", a: [0,0,1,0,1,0,0,0] },
+        { n: 56, sym: "Ba", name: "BARIO", a: [0,0,1,0,1,0,0,0] },
+        { n: 78, sym: "Pt", name: "PLATINO", a: [0,1,1,0,1,0,0,0] },
+        { n: 79, sym: "Au", name: "ORO", a: [0,1,1,0,1,0,0,0] },
+        { n: 80, sym: "Hg", name: "MERCURIO", a: [0,1,1,0,1,0,1,0] },
+        { n: 82, sym: "Pb", name: "PLOMO", a: [0,1,1,0,1,0,0,0] },
+        { n: 86, sym: "Rn", name: "RADON", a: [1,0,0,1,0,1,0,0] },
+        { n: 88, sym: "Ra", name: "RADIO", a: [1,0,1,0,1,0,0,0] },
+        { n: 92, sym: "U", name: "URANIO", a: [1,0,1,0,1,0,0,0] }
+      ];
+
+      // Clasificación por grupo de la tabla periódica (por símbolo)
+      var CAT_ORDER = [
+        "Metales alcalinos",
+        "Metales alcalinotérreos",
+        "Metales de transición",
+        "Otros metales",
+        "Metaloides",
+        "No metales",
+        "Halógenos",
+        "Gases nobles",
+        "Actínidos"
+      ];
+      var CAT_BY_SYM = {
+        "Li": "Metales alcalinos", "Na": "Metales alcalinos", "K": "Metales alcalinos", "Cs": "Metales alcalinos",
+        "Be": "Metales alcalinotérreos", "Mg": "Metales alcalinotérreos", "Ca": "Metales alcalinotérreos", "Ba": "Metales alcalinotérreos", "Ra": "Metales alcalinotérreos",
+        "Cr": "Metales de transición", "Mn": "Metales de transición", "Fe": "Metales de transición", "Co": "Metales de transición", "Ni": "Metales de transición", "Cu": "Metales de transición", "Zn": "Metales de transición", "Ag": "Metales de transición", "Pt": "Metales de transición", "Au": "Metales de transición", "Hg": "Metales de transición",
+        "Al": "Otros metales", "Sn": "Otros metales", "Pb": "Otros metales",
+        "B": "Metaloides", "Si": "Metaloides",
+        "H": "No metales", "C": "No metales", "N": "No metales", "O": "No metales", "P": "No metales", "S": "No metales",
+        "F": "Halógenos", "Cl": "Halógenos", "Br": "Halógenos", "I": "Halógenos",
+        "He": "Gases nobles", "Ne": "Gases nobles", "Ar": "Gases nobles", "Xe": "Gases nobles", "Rn": "Gases nobles",
+        "U": "Actínidos"
+      };
+      function catOf(el) { return CAT_BY_SYM[el.sym] || "Sin clasificar"; }
+
+      var QUESTIONS = [
+        "¿Es radiactivo?",
+        "¿Se usa en la vida diaria?",
+        "¿Es conductor?",
+        "¿Es aislante?",
+        "¿Es metal?",
+        "¿Es gas?",
+        "¿Es líquido?",
+        "¿Es esencial para el cuerpo?"
+      ];
+
+      var ROWS = ["QWERTYUIOP", "ASDFGHJKLÑ", "ZXCVBNM"];
+      var MAX_MISSES = 6;
+
+      function prettyName(name) {
+        var map = { "HIDROGENO": "Hidrógeno", "NITROGENO": "Nitrógeno", "OXIGENO": "Oxígeno", "FLUOR": "Flúor", "NEON": "Neón", "ARGON": "Argón", "ESTAÑO": "Estaño", "NIQUEL": "Níquel", "XENON": "Xenón" };
+        if (map[name]) return map[name];
+        return name.charAt(0) + name.slice(1).toLowerCase();
+      }
+
+      /* ---------- Juego único: letra, pregunta, letra, pregunta… ---------- */
+      var mode = "name"; // "name" | "symbol" — lo que se adivina con las letras
+      var current = null;
+      var answer = "";
+      var guessed = {};
+      var misses = 0;
+      var over = false;
+      var wins = 0;
+      var losses = 0;
+      var lastIndex = -1;
+
+      var turn = "letter"; // "letter" | "question" — se alternan
+      var moveNum = 1;
+      var asked = {}; // índice de pregunta -> true si la respuesta fue Sí
+      var askedCount = 0;
+
+      var wordEl = document.getElementById("word");
+      var keyboardEl = document.getElementById("keyboard");
+      var statusEl = document.getElementById("status");
+      var tileNum = document.getElementById("tile-num");
+      var parts = document.querySelectorAll("#parts > *");
+      var winsEl = document.getElementById("wins");
+      var lossesEl = document.getElementById("losses");
+      var turnTextEl = document.getElementById("turn-text");
+      var chipLetter = document.getElementById("chip-letter");
+      var chipQuestion = document.getElementById("chip-question");
+      var secLetters = document.getElementById("sec-letters");
+      var secQuestions = document.getElementById("sec-questions");
+      var noteLetters = document.getElementById("note-letters");
+      var noteQuestions = document.getElementById("note-questions");
+      var qgridEl = document.getElementById("qgrid");
+      var keyButtons = {};
+      var qButtons = [];
+
+      function buildKeyboard() {
+        keyboardEl.innerHTML = "";
+        keyButtons = {};
+        ROWS.forEach(function (row) {
+          var rowEl = document.createElement("div");
+          rowEl.className = "krow";
+          row.split("").forEach(function (letter) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "key";
+            b.textContent = letter;
+            b.setAttribute("aria-label", "Letra " + letter);
+            b.addEventListener("click", function () { guessLetter(letter); });
+            rowEl.appendChild(b);
+            keyButtons[letter] = b;
+          });
+          keyboardEl.appendChild(rowEl);
+        });
+      }
+
+      function buildQuestions() {
+        qgridEl.innerHTML = "";
+        qButtons = [];
+        QUESTIONS.forEach(function (q, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "qbtn";
+          var label = document.createElement("span");
+          label.textContent = q;
+          var badge = document.createElement("span");
+          badge.className = "qbadge";
+          badge.textContent = "?";
+          b.appendChild(label);
+          b.appendChild(badge);
+          b.addEventListener("click", function () { askQuestion(i); });
+          qgridEl.appendChild(b);
+          qButtons.push({ btn: b, badge: badge });
+        });
+      }
+
+      function questionsLeft() { return QUESTIONS.length - askedCount; }
+
+      var classifiedEl = document.getElementById("classified-list");
+      var remainingCountEl = document.getElementById("remaining-count");
+      var skipBtn = document.getElementById("skip-question");
+      var catGroupEls = {};
+      var chipBySym = {};
+
+      function buildClassified() {
+        classifiedEl.innerHTML = "";
+        catGroupEls = {};
+        chipBySym = {};
+        CAT_ORDER.forEach(function (cat) {
+          var members = ELEMENTS.filter(function (el) { return catOf(el) === cat; });
+          if (!members.length) return;
+          var wrap = document.createElement("div");
+          wrap.className = "cat-group";
+          var head = document.createElement("div");
+          head.className = "cat-head";
+          var title = document.createElement("p");
+          title.className = "cat-title";
+          title.textContent = cat;
+          var tag = document.createElement("span");
+          tag.className = "cat-tag";
+          tag.textContent = members.length + (members.length === 1 ? " elemento" : " elementos");
+          head.appendChild(title);
+          head.appendChild(tag);
+          wrap.appendChild(head);
+          var chips = document.createElement("div");
+          chips.className = "elem-chips";
+          members.forEach(function (el) {
+            var chip = document.createElement("span");
+            chip.className = "elem-chip";
+            var b = document.createElement("b");
+            b.textContent = el.sym;
+            chip.appendChild(b);
+            chip.appendChild(document.createTextNode(" · " + prettyName(el.name)));
+            chips.appendChild(chip);
+            chipBySym[el.sym] = chip;
+          });
+          wrap.appendChild(chips);
+          classifiedEl.appendChild(wrap);
+          catGroupEls[cat] = { wrap: wrap, tag: tag, count: members.length, members: members };
+        });
+      }
+
+      // Un elemento se tacha SOLO si ya no coincide con las respuestas
+      // de sí/no dadas. Las letras probadas y el largo de la palabra
+      // que se está adivinando NO tachan ningún elemento.
+      function isEliminated(el) {
+        if (!current) return false;
+        var qi;
+        for (qi in asked) {
+          if (!asked.hasOwnProperty(qi)) continue;
+          if ((el.a[qi] === 1) !== asked[qi]) return true;
+        }
+        return false;
+      }
+
+      function updateEliminated() {
+        var remaining = 0;
+        ELEMENTS.forEach(function (el) {
+          var out = isEliminated(el);
+          var chip = chipBySym[el.sym];
+          if (chip) chip.classList.toggle("out", out);
+          if (!out) remaining++;
+        });
+        if (remainingCountEl) remainingCountEl.textContent = remaining;
+        Object.keys(catGroupEls).forEach(function (key) {
+          var g = catGroupEls[key];
+          var left = g.members.filter(function (el) { return !isEliminated(el); }).length;
+          g.wrap.classList.toggle("all-out", left === 0);
+          g.tag.textContent = left === 0
+            ? "Todos tachados"
+            : left + " de " + g.count + " posibles";
+        });
+      }
+
+      function newGame() {
+        var idx;
+        do { idx = Math.floor(Math.random() * ELEMENTS.length); } while (ELEMENTS.length > 1 && idx === lastIndex);
+        lastIndex = idx;
+        current = ELEMENTS[idx];
+        answer = (mode === "name" ? current.name : current.sym.toUpperCase());
+        guessed = {};
+        misses = 0;
+        over = false;
+        turn = "letter";
+        moveNum = 1;
+        asked = {};
+        askedCount = 0;
+
+        tileNum.textContent = current.n;
+
+        parts.forEach(function (p) { p.classList.remove("on"); });
+        Object.keys(keyButtons).forEach(function (letter) {
+          keyButtons[letter].classList.remove("hit", "miss");
+        });
+        qButtons.forEach(function (qb) {
+          qb.btn.classList.remove("asked-yes", "asked-no");
+          qb.badge.textContent = "?";
+        });
+        statusEl.innerHTML = (mode === "name"
+          ? "Adivina el <strong>nombre</strong> del elemento " + current.n + "."
+          : "Adivina el <strong>símbolo</strong> del elemento " + current.n + ".") +
+          " Empiezas con una <strong>letra</strong>.";
+        renderWord(false);
+        updateEliminated();
+        updateTurnUI();
+      }
+
+      function renderWord(revealAll) {
+        wordEl.innerHTML = "";
+        answer.split("").forEach(function (letter) {
+          var s = document.createElement("span");
+          s.className = "slot";
+          if (revealAll || guessed[letter]) {
+            s.textContent = letter;
+            if (revealAll && !guessed[letter]) s.classList.add("miss");
+          } else {
+            s.textContent = " ";
+          }
+          wordEl.appendChild(s);
+        });
+      }
+
+      function updateTurnUI() {
+        var isLetter = turn === "letter";
+        secLetters.classList.toggle("active", isLetter && !over);
+        secLetters.classList.toggle("dim", !isLetter || over);
+        secQuestions.classList.toggle("active", !isLetter && !over);
+        secQuestions.classList.toggle("dim", isLetter || over);
+        chipLetter.classList.toggle("on", isLetter && !over);
+        chipQuestion.classList.toggle("on", !isLetter && !over);
+
+        Object.keys(keyButtons).forEach(function (letter) {
+          keyButtons[letter].disabled = over || !!guessed[letter] || !isLetter;
+        });
+        qButtons.forEach(function (qb, i) {
+          qb.btn.disabled = over || asked.hasOwnProperty(i) || isLetter;
+        });
+        if (skipBtn) skipBtn.disabled = over || isLetter || questionsLeft() === 0;
+
+        if (over) {
+          turnTextEl.textContent = "Partida terminada";
+          noteLetters.textContent = "—";
+          noteQuestions.textContent = "—";
+        } else if (isLetter) {
+          turnTextEl.textContent = "Turno " + moveNum + " · Te toca una letra";
+          noteLetters.textContent = "Te toca";
+          noteQuestions.textContent = questionsLeft() > 0 ? "Después de la letra" : "Ya no quedan preguntas";
+        } else {
+          turnTextEl.textContent = "Turno " + moveNum + " · Te toca una pregunta (o sáltala)";
+          noteLetters.textContent = "Después de la pregunta";
+          noteQuestions.textContent = "Te toca · quedan " + questionsLeft() + " · o salta";
+        }
+      }
+
+      function endTurn() {
+        // Alterna: letra -> pregunta -> letra… Si ya no quedan preguntas, sigue con letras.
+        if (turn === "letter" && questionsLeft() > 0) {
+          turn = "question";
+        } else {
+          turn = "letter";
+        }
+        moveNum++;
+        updateTurnUI();
+      }
+
+      function guessLetter(letter) {
+        if (over || turn !== "letter" || guessed[letter]) return;
+        guessed[letter] = true;
+        var btn = keyButtons[letter];
+        var hit = answer.indexOf(letter) !== -1;
+        if (hit) {
+          btn.classList.add("hit");
+        } else {
+          btn.classList.add("miss");
+          misses++;
+          if (parts[misses - 1]) parts[misses - 1].classList.add("on");
+        }
+        renderWord(false);
+        // Las letras no tachan elementos: la lista solo cambia con las preguntas.
+
+        var won = answer.split("").every(function (l) { return guessed[l]; });
+        if (won) {
+          over = true;
+          wins++;
+          winsEl.textContent = wins;
+          statusEl.innerHTML = "<span class='win'><strong>¡Ganaste!</strong></span> Era <strong>" +
+            prettyName(current.name) + "</strong> (" + current.sym + "), número atómico " + current.n +
+            ". Hiciste " + askedCount + " pregunta" + (askedCount === 1 ? "" : "s") + " para darte la idea.";
+          updateTurnUI();
+          return;
+        }
+        if (misses >= MAX_MISSES) {
+          over = true;
+          losses++;
+          lossesEl.textContent = losses;
+          renderWord(true);
+          statusEl.innerHTML = "<span class='lose'><strong>Perdiste.</strong></span> Era <strong>" +
+            prettyName(current.name) + "</strong> (" + current.sym + "), número atómico " + current.n + ".";
+          updateTurnUI();
+          return;
+        }
+
+        var left = MAX_MISSES - misses;
+        var next = questionsLeft() > 0 ? " Ahora haz una <strong>pregunta</strong> para darte una idea, o <strong>sáltala</strong>." : "";
+        if (hit) {
+          statusEl.innerHTML = "La <strong>" + letter + "</strong> sí está." + next;
+        } else {
+          statusEl.innerHTML = "La <strong>" + letter + "</strong> no está. Te quedan <strong>" + left + "</strong> fallo" + (left === 1 ? "" : "s") + "." + next;
+        }
+        endTurn();
+      }
+
+      function askQuestion(i) {
+        if (over || turn !== "question" || asked.hasOwnProperty(i)) return;
+        var ans = current.a[i] === 1;
+        asked[i] = ans;
+        askedCount++;
+        var qb = qButtons[i];
+        qb.btn.classList.add(ans ? "asked-yes" : "asked-no");
+        qb.badge.textContent = ans ? "Sí" : "No";
+        updateEliminated();
+        statusEl.innerHTML = "<strong>" + QUESTIONS[i] + "</strong> → <strong>" + (ans ? "Sí" : "No") + "</strong>. Los que ya no coinciden se tacharon abajo. Ahora toca una <strong>letra</strong>.";
+        endTurn();
+      }
+
+      function skipQuestion() {
+        if (over || turn !== "question") return;
+        statusEl.innerHTML = "Saltaste la pregunta, sin gastar ninguna. Ahora toca una <strong>letra</strong>.";
+        turn = "letter";
+        moveNum++;
+        updateTurnUI();
+      }
+
+      function setMode(next) {
+        if (mode === next) return;
+        mode = next;
+        document.getElementById("mode-name").setAttribute("aria-pressed", mode === "name" ? "true" : "false");
+        document.getElementById("mode-symbol").setAttribute("aria-pressed", mode === "symbol" ? "true" : "false");
+        newGame();
+      }
+
+      document.getElementById("mode-name").addEventListener("click", function () { setMode("name"); });
+      document.getElementById("mode-symbol").addEventListener("click", function () { setMode("symbol"); });
+      document.getElementById("new-game").addEventListener("click", newGame);
+      if (skipBtn) skipBtn.addEventListener("click", skipQuestion);
+      document.addEventListener("keydown", function (e) {
+        var letter = (e.key || "").toUpperCase();
+        if (/^[A-ZÑ]$/.test(letter) && keyButtons[letter]) guessLetter(letter);
+      });
+
+      buildKeyboard();
+      buildQuestions();
+      buildClassified();
+      newGame();
+    </script>
+  </body>
+</html>
