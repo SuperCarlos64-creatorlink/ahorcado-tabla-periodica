@@ -392,7 +392,7 @@
       }
       .remaining-line { font-size: .88rem; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
       .remaining-line span { color: var(--muted); font-weight: 600; }
-      /* Perfiles, ranking, tienda e intercambio (solo en esta sesión) */
+      /* Perfiles, ranking, tienda e intercambio (Firebase) */
       .extra { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
       .extra h2 { font-size: 1.05rem; margin: 0 0 4px; }
       .extra .csub { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
@@ -464,6 +464,9 @@
         .key { font-size: .92rem; }
       }
     </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   </head>
   <body>
     <main>
@@ -539,7 +542,8 @@
 
         <div class="extra" aria-label="Perfil de jugador">
           <h2>Tu perfil</h2>
-          <p class="csub">Crea tu usuario con contraseña o entra con uno ya creado en este teléfono. Los perfiles, las monedas y las compras viven <strong>solo mientras la página está abierta</strong>: para cuentas que se guarden entre teléfonos hace falta conectar un proyecto de Firebase, y eso todavía no está conectado aquí. MediaFire no sirve para esto: solo guarda archivos, no usuarios ni puntajes.</p>
+          <p class="csub">Crea tu usuario con contraseña o entra con tu cuenta. Todo se guarda en <strong>Firebase</strong> (proyecto ahorcado-fc1d1): tu perfil, tus monedas, tus compras y tus palabras completadas quedan guardados y se ven desde cualquier teléfono.</p>
+          <p class="form-msg" id="fb-status" role="status">Conectando con Firebase…</p>
           <p class="who-line" id="who-line">Estás jugando como <strong>Invitado</strong>: tus palabras no se guardan en el ranking.</p>
           <div id="auth-forms">
             <div class="form-grid">
@@ -559,8 +563,8 @@
 
         <div class="extra" aria-label="Ranking de palabras completadas">
           <h2>Ranking · ¿Quién ha completado más palabras?</h2>
-          <p class="csub">Cada palabra que ganas suma 1 al ranking y te da <strong>30 monedas</strong> para la tienda.</p>
-          <p class="rank-empty" id="rank-empty">Todavía no hay perfiles registrados en esta sesión. Crea el tuyo arriba y gana una palabra para aparecer aquí.</p>
+          <p class="csub">Cada palabra que ganas suma 1 al ranking y te da <strong>30 monedas</strong> para la tienda. El ranking se actualiza en vivo con todos los jugadores registrados.</p>
+          <p class="rank-empty" id="rank-empty">Todavía no hay perfiles registrados. Crea el tuyo arriba y gana una palabra para aparecer aquí.</p>
           <ol class="rank-list" id="rank-list"></ol>
         </div>
 
@@ -595,7 +599,7 @@
           <p class="form-msg" id="tool-msg" role="status"></p>
 
           <h2 style="margin-top:16px">Tienda</h2>
-          <p class="csub">Compra con las monedas que ganas completando palabras. Lo que compres es de tu perfil y se lo puedes intercambiar a otro jugador de este mismo teléfono.</p>
+          <p class="csub">Compra con las monedas que ganas completando palabras. Lo que compres queda guardado en tu cuenta y se lo puedes intercambiar a otro jugador registrado.</p>
           <p class="shop-cat">Ropa para tu personaje</p>
           <div class="shop-grid" id="shop-ropa"></div>
           <p class="shop-cat">Herramientas para jugar</p>
@@ -605,7 +609,7 @@
 
         <div class="extra" aria-label="Intercambio entre jugadores">
           <h2>Intercambio</h2>
-          <p class="csub">Intercambia tus cosas con otro perfil registrado en este mismo teléfono: eliges qué das, qué recibes, y el cambio se hace al momento entre los dos perfiles.</p>
+          <p class="csub">Intercambia tus cosas con otro jugador registrado: eliges qué das, qué recibes, y el cambio se hace al momento entre las dos cuentas.</p>
           <div class="form-grid">
             <select id="trade-user" aria-label="Jugador con quien intercambiar"></select>
             <select id="trade-give" aria-label="Lo que tú das"></select>
@@ -985,6 +989,7 @@
             currentUser.wins++;
             currentUser.coins += 30;
             wins = currentUser.wins;
+            persistCurrentUser();
             refreshAccountUI();
             setMsg(shopMsg, "Ganaste 30 monedas. Saldo: " + currentUser.coins + ".", true);
           } else {
@@ -1002,6 +1007,7 @@
           if (currentUser) {
             currentUser.losses++;
             losses = currentUser.losses;
+            persistCurrentUser();
             refreshAccountUI();
           } else {
             losses++;
@@ -1062,11 +1068,59 @@
         if (/^[A-ZÑ]$/.test(letter) && keyButtons[letter]) guessLetter(letter);
       });
 
-      /* ---------- Perfiles, ranking, tienda e intercambio ----------
-         Todo vive en memoria, solo en esta sesión y en este teléfono:
-         sin servidor no hay cuentas entre dispositivos. Para eso haría
-         falta conectar un proyecto de Firebase (MediaFire no guarda
-         usuarios ni puntajes, solo archivos). */
+      /* ---------- Perfiles, ranking, tienda e intercambio con Firebase ----------
+         Cuentas reales con Firebase Authentication (usuario + contraseña)
+         y datos guardados en Firestore: perfiles, monedas, compras,
+         palabras completadas e intercambios entre jugadores. */
+      var firebaseConfig = {
+        apiKey: "AIzaSyAa_ZhZ9bpo5F7ViEOQ1VvABh06xFjSXGA",
+        authDomain: "ahorcado-fc1d1.firebaseapp.com",
+        projectId: "ahorcado-fc1d1",
+        storageBucket: "ahorcado-fc1d1.firebasestorage.app",
+        messagingSenderId: "736393835976",
+        appId: "1:736393835976:web:1ecdb3a475776230e87cfd",
+        measurementId: "G-7TTV1PQLTV"
+      };
+      var fbAuth = null;
+      var fbDb = null;
+      var fbReady = false;
+      var fbStatusEl = document.getElementById("fb-status");
+
+      function setFbStatus(text, ok) {
+        if (!fbStatusEl) return;
+        fbStatusEl.textContent = text;
+        fbStatusEl.className = "form-msg " + (ok ? "ok" : "err");
+      }
+      function fbErrorText(e) {
+        var code = (e && e.code) || "";
+        if (code === "auth/operation-not-allowed" || code === "auth/configuration-not-found") {
+          return "Firebase Auth todavía no está activado: en console.firebase.google.com entra a Authentication y activa el proveedor «Correo electrónico/contraseña».";
+        }
+        if (code === "auth/email-already-in-use") return "Ese usuario ya está registrado. Entra con su contraseña.";
+        if (code === "auth/weak-password") return "La contraseña es muy corta: Firebase pide al menos 6 caracteres.";
+        if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-email") {
+          return "Usuario o contraseña incorrectos. Revisa los datos o regístrate primero.";
+        }
+        if (code === "permission-denied" || code === "firestore/permission-denied") {
+          return "Firestore rechazó la operación: revisa que la base de datos esté creada y que sus reglas permitan leer y escribir en las colecciones «users» y «usernames».";
+        }
+        if (code === "unavailable" || code === "auth/network-request-failed") return "Sin conexión con Firebase. Revisa tu internet e inténtalo de nuevo.";
+        return "Algo falló con Firebase" + (code ? " (" + code + ")" : "") + ". Inténtalo de nuevo.";
+      }
+      try {
+        if (window.firebase && firebase.apps !== undefined) {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          fbReady = true;
+          setFbStatus("Conectado a Firebase (ahorcado-fc1d1).", true);
+        } else {
+          setFbStatus("No se pudo cargar Firebase. Puedes jugar como invitado; el registro necesita conexión.", false);
+        }
+      } catch (e) {
+        setFbStatus("No se pudo conectar con Firebase. Puedes jugar como invitado.", false);
+      }
+
       var SHOP = [
         { id: "gorra", name: "Gorra verde", type: "ropa", price: 30, desc: "Una gorra verde para tu personaje." },
         { id: "sombrero", name: "Sombrero", type: "ropa", price: 60, desc: "Sombrero de ala ancha para tu personaje." },
@@ -1081,10 +1135,12 @@
         return null;
       }
 
-      var users = []; // { name, pass, wins, losses, coins, inventory: [ids] }
-      var currentUser = null;
+      var remoteUsers = []; // Perfiles de Firestore: { uid, name, wins, losses, coins, inventory }
+      var currentUser = null; // Mi perfil: { uid, name, wins, losses, coins, inventory }
       var lupaUsed = false;
       var escudoUsed = false;
+      var unsubMine = null;
+      var authBusy = false;
 
       var authUserEl = document.getElementById("auth-user");
       var authPassEl = document.getElementById("auth-pass");
@@ -1103,51 +1159,104 @@
         el.textContent = text;
         el.className = "form-msg " + (ok ? "ok" : "err");
       }
-      function findUser(name) {
-        var key = (name || "").trim().toLowerCase();
-        for (var i = 0; i < users.length; i++) if (users[i].name.toLowerCase() === key) return users[i];
+      function owns(user, id) { return !!user && !!user.inventory && user.inventory.indexOf(id) !== -1; }
+      function nameKey(name) { return (name || "").trim().toLowerCase(); }
+      // Auth trabaja con correo: cada usuario se convierte en un correo interno fijo.
+      function emailFor(name) {
+        var clean = nameKey(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9_]/g, "");
+        return clean + "@ahorcado.app";
+      }
+      function validName(name) {
+        return /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_ ]{2,20}$/.test((name || "").trim());
+      }
+      function findRemoteByUid(uid) {
+        for (var i = 0; i < remoteUsers.length; i++) if (remoteUsers[i].uid === uid) return remoteUsers[i];
         return null;
       }
-      function owns(user, id) { return !!user && user.inventory.indexOf(id) !== -1; }
+      function profileFromDoc(doc) {
+        var d = doc.data() || {};
+        return {
+          uid: doc.id,
+          name: d.name || "Jugador",
+          wins: d.wins || 0,
+          losses: d.losses || 0,
+          coins: d.coins || 0,
+          inventory: Array.isArray(d.inventory) ? d.inventory.slice() : []
+        };
+      }
+
+      function persistCurrentUser() {
+        if (!fbReady || !currentUser || !currentUser.uid) return;
+        fbDb.collection("users").doc(currentUser.uid).update({
+          wins: currentUser.wins,
+          losses: currentUser.losses,
+          coins: currentUser.coins,
+          inventory: currentUser.inventory
+        }).catch(function (e) { setFbStatus(fbErrorText(e), false); });
+      }
+
+      function setAuthBusy(busy) {
+        authBusy = busy;
+        var r = document.getElementById("btn-register");
+        var l = document.getElementById("btn-login");
+        if (r) r.disabled = busy;
+        if (l) l.disabled = busy;
+      }
 
       function registerUser() {
+        if (!fbReady) { setMsg(authMsg, "Firebase no está disponible ahora. Revisa tu conexión y recarga la página.", false); return; }
+        if (authBusy) return;
         var name = authUserEl.value.trim();
         var pass = authPassEl.value;
-        if (name.length < 2) { setMsg(authMsg, "Pon un usuario de al menos 2 letras.", false); return; }
-        if (pass.length < 4) { setMsg(authMsg, "La contraseña debe tener al menos 4 caracteres.", false); return; }
-        if (findUser(name)) { setMsg(authMsg, "Ese usuario ya existe en esta sesión. Entra con su contraseña.", false); return; }
-        var u = { name: name, pass: pass, wins: 0, losses: 0, coins: 50, inventory: [] };
-        users.push(u);
-        currentUser = u;
-        authPassEl.value = "";
-        setMsg(authMsg, "¡Listo, " + name + "! Empezaste con 50 monedas de bienvenida.", true);
-        syncScoreToUser();
-        refreshAccountUI();
-        newGame();
+        if (!validName(name)) { setMsg(authMsg, "Pon un usuario de 2 a 20 caracteres: letras, números, espacios o guion bajo.", false); return; }
+        if (pass.length < 6) { setMsg(authMsg, "La contraseña debe tener al menos 6 caracteres.", false); return; }
+        var key = nameKey(name);
+        setAuthBusy(true);
+        setMsg(authMsg, "Creando tu cuenta…", true);
+        fbDb.collection("usernames").doc(key).get().then(function (snap) {
+          if (snap.exists) throw { code: "auth/email-already-in-use" };
+          return fbAuth.createUserWithEmailAndPassword(emailFor(name), pass);
+        }).then(function (cred) {
+          var uid = cred.user.uid;
+          var batch = fbDb.batch();
+          batch.set(fbDb.collection("users").doc(uid), {
+            name: name, nameLower: key, wins: 0, losses: 0, coins: 50, inventory: [],
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          batch.set(fbDb.collection("usernames").doc(key), { uid: uid });
+          return batch.commit();
+        }).then(function () {
+          authPassEl.value = "";
+          setMsg(authMsg, "¡Listo, " + name + "! Tu cuenta quedó guardada en Firebase y empezaste con 50 monedas de bienvenida.", true);
+          setAuthBusy(false);
+        }).catch(function (e) {
+          setMsg(authMsg, fbErrorText(e), false);
+          setAuthBusy(false);
+        });
       }
 
       function loginUser() {
+        if (!fbReady) { setMsg(authMsg, "Firebase no está disponible ahora. Revisa tu conexión y recarga la página.", false); return; }
+        if (authBusy) return;
         var name = authUserEl.value.trim();
         var pass = authPassEl.value;
-        var u = findUser(name);
-        if (!u) { setMsg(authMsg, "Ese usuario no existe en esta sesión. Regístralo primero.", false); return; }
-        if (u.pass !== pass) { setMsg(authMsg, "Contraseña incorrecta.", false); return; }
-        currentUser = u;
-        authPassEl.value = "";
-        setMsg(authMsg, "Hola de nuevo, " + u.name + ".", true);
-        syncScoreToUser();
-        refreshAccountUI();
-        newGame();
+        if (!validName(name)) { setMsg(authMsg, "Escribe tu usuario tal como lo registraste.", false); return; }
+        if (!pass) { setMsg(authMsg, "Escribe tu contraseña.", false); return; }
+        setAuthBusy(true);
+        setMsg(authMsg, "Entrando…", true);
+        fbAuth.signInWithEmailAndPassword(emailFor(name), pass).then(function () {
+          authPassEl.value = "";
+          setMsg(authMsg, "Hola de nuevo, " + name + ".", true);
+          setAuthBusy(false);
+        }).catch(function (e) {
+          setMsg(authMsg, fbErrorText(e), false);
+          setAuthBusy(false);
+        });
       }
 
       function logoutUser() {
-        currentUser = null;
-        wins = 0; losses = 0;
-        winsEl.textContent = "0";
-        lossesEl.textContent = "0";
-        setMsg(authMsg, "Sesión cerrada. Sigues jugando como invitado.", true);
-        refreshAccountUI();
-        newGame();
+        if (!fbReady || !fbAuth) return;
+        fbAuth.signOut().catch(function (e) { setMsg(authMsg, fbErrorText(e), false); });
       }
 
       function syncScoreToUser() {
@@ -1158,10 +1267,10 @@
       }
 
       function refreshAccountUI() {
-        // Quién está jugando
         if (currentUser) {
-          whoLine.innerHTML = "Estás jugando como <strong>" + currentUser.name + "</strong>" +
-            "<span class='coins-pill'>" + currentUser.coins + " monedas</span>";
+          whoLine.innerHTML = "Estás jugando como <strong></strong><span class='coins-pill'></span>";
+          whoLine.querySelector("strong").textContent = currentUser.name;
+          whoLine.querySelector(".coins-pill").textContent = currentUser.coins + " monedas";
           authForms.hidden = true;
           logoutRow.hidden = false;
         } else {
@@ -1169,16 +1278,23 @@
           authForms.hidden = false;
           logoutRow.hidden = true;
         }
-        // Ranking: más palabras completadas primero
+        renderRanking();
+        renderAvatar();
+        renderShop();
+        renderTrade();
+        updateToolButtons();
+      }
+
+      function renderRanking() {
         rankList.innerHTML = "";
-        rankEmpty.style.display = users.length ? "none" : "";
-        var sorted = users.slice().sort(function (a, b) { return b.wins - a.wins || a.name.localeCompare(b.name); });
+        rankEmpty.style.display = remoteUsers.length ? "none" : "";
+        var sorted = remoteUsers.slice().sort(function (a, b) { return b.wins - a.wins || a.name.localeCompare(b.name); });
         sorted.forEach(function (u, i) {
           var li = document.createElement("li");
-          li.className = "rank-row" + (currentUser === u ? " me" : "");
+          li.className = "rank-row" + (currentUser && currentUser.uid === u.uid ? " me" : "");
           var left = document.createElement("span");
           left.className = "rname";
-          left.textContent = (i + 1) + ". " + u.name + (currentUser === u ? " (tú)" : "");
+          left.textContent = (i + 1) + ". " + u.name + (currentUser && currentUser.uid === u.uid ? " (tú)" : "");
           var right = document.createElement("span");
           right.className = "rscore";
           right.textContent = u.wins + (u.wins === 1 ? " palabra" : " palabras");
@@ -1186,10 +1302,6 @@
           li.appendChild(right);
           rankList.appendChild(li);
         });
-        renderAvatar();
-        renderShop();
-        renderTrade();
-        updateToolButtons();
       }
 
       function renderAvatar() {
@@ -1202,15 +1314,14 @@
         var tool = document.getElementById("av-tool");
         var shield = document.getElementById("av-shield");
         nameEl.textContent = currentUser ? currentUser.name : "Invitado";
-        var ropa = currentUser ? currentUser.inventory.filter(function (id) { return shopItem(id).type === "ropa"; }) : [];
-        var herr = currentUser ? currentUser.inventory.filter(function (id) { return shopItem(id).type === "herramienta"; }) : [];
+        var ropa = currentUser ? currentUser.inventory.filter(function (id) { var it = shopItem(id); return it && it.type === "ropa"; }) : [];
+        var herr = currentUser ? currentUser.inventory.filter(function (id) { var it = shopItem(id); return it && it.type === "herramienta"; }) : [];
         wearingEl.textContent = ropa.length
           ? "Lleva puesto: " + ropa.map(function (id) { return shopItem(id).name; }).join(", ") + "."
           : "Sin ropa comprada todavía.";
         toolsEl.textContent = herr.length
           ? "Herramientas: " + herr.map(function (id) { return shopItem(id).name; }).join(", ") + "."
           : "Sin herramientas.";
-        // Dibujo según lo comprado
         if (owns(currentUser, "sombrero")) hat.setAttribute("d", "M18 14 h56 v5 h-56 z M32 14 v-4 a14 7 0 0 1 28 0 v4 z");
         else if (owns(currentUser, "gorra")) hat.setAttribute("d", "M30 13 a16 10 0 0 1 32 0 z M58 12 h16 v4 h-16 z");
         else hat.setAttribute("d", "");
@@ -1246,13 +1357,27 @@
       }
 
       function buyItem(id) {
-        if (!currentUser) return;
+        if (!currentUser || !fbReady) return;
         var it = shopItem(id);
         if (!it || owns(currentUser, id) || currentUser.coins < it.price) return;
-        currentUser.coins -= it.price;
-        currentUser.inventory.push(id);
-        setMsg(shopMsg, "Compraste " + it.name + " por " + it.price + " monedas. Te quedan " + currentUser.coins + ".", true);
-        refreshAccountUI();
+        var ref = fbDb.collection("users").doc(currentUser.uid);
+        fbDb.runTransaction(function (tx) {
+          return tx.get(ref).then(function (doc) {
+            if (!doc.exists) throw "sin-perfil";
+            var d = doc.data();
+            var inv = Array.isArray(d.inventory) ? d.inventory.slice() : [];
+            if (inv.indexOf(id) !== -1) throw "ya-es-tuyo";
+            if ((d.coins || 0) < it.price) throw "sin-monedas";
+            inv.push(id);
+            tx.update(ref, { coins: (d.coins || 0) - it.price, inventory: inv });
+          });
+        }).then(function () {
+          setMsg(shopMsg, "Compraste " + it.name + " por " + it.price + " monedas. Quedó guardado en tu cuenta.", true);
+        }).catch(function (e) {
+          if (e === "ya-es-tuyo") setMsg(shopMsg, it.name + " ya es tuyo.", true);
+          else if (e === "sin-monedas") setMsg(shopMsg, "Ya no te alcanzan las monedas para " + it.name + ".", false);
+          else setMsg(shopMsg, fbErrorText(e), false);
+        });
       }
 
       function updateToolButtons() {
@@ -1278,6 +1403,7 @@
           currentUser.wins++;
           currentUser.coins += 30;
           wins = currentUser.wins;
+          persistCurrentUser();
           winsEl.textContent = wins;
           statusEl.innerHTML = "<span class='win'><strong>¡Ganaste!</strong></span> Era <strong>" +
             prettyName(current.name) + "</strong> (" + current.sym + "), número atómico " + current.n + ".";
@@ -1305,9 +1431,11 @@
           return;
         }
         user.inventory.forEach(function (id) {
+          var it = shopItem(id);
+          if (!it) return;
           var o = document.createElement("option");
           o.value = id;
-          o.textContent = shopItem(id).name;
+          o.textContent = it.name;
           sel.appendChild(o);
         });
       }
@@ -1319,7 +1447,7 @@
         var btn = document.getElementById("btn-trade");
         var prev = userSel.value;
         userSel.innerHTML = "";
-        var others = users.filter(function (u) { return u !== currentUser; });
+        var others = remoteUsers.filter(function (u) { return !currentUser || u.uid !== currentUser.uid; });
         if (!currentUser) {
           var o = document.createElement("option");
           o.value = ""; o.textContent = "Primero entra con tu perfil";
@@ -1331,37 +1459,92 @@
         } else {
           others.forEach(function (u) {
             var o3 = document.createElement("option");
-            o3.value = u.name; o3.textContent = u.name;
+            o3.value = u.uid; o3.textContent = u.name;
             userSel.appendChild(o3);
           });
-          if (prev && findUser(prev) && findUser(prev) !== currentUser) userSel.value = prev;
+          if (prev && findRemoteByUid(prev) && prev !== currentUser.uid) userSel.value = prev;
         }
-        var other = currentUser ? findUser(userSel.value) : null;
+        var other = currentUser ? findRemoteByUid(userSel.value) : null;
         fillItemSelect(giveSel, currentUser);
-        fillItemSelect(getSel, other && other !== currentUser ? other : null);
-        btn.disabled = !(currentUser && other && other !== currentUser && giveSel.value && getSel.value);
+        fillItemSelect(getSel, other);
+        btn.disabled = !(currentUser && other && giveSel.value && getSel.value);
       }
 
       function doTrade() {
-        var other = findUser(document.getElementById("trade-user").value);
+        if (!fbReady) return;
+        var otherUid = document.getElementById("trade-user").value;
         var giveId = document.getElementById("trade-give").value;
         var getId = document.getElementById("trade-get").value;
-        if (!currentUser || !other || other === currentUser || !giveId || !getId) {
+        var other = findRemoteByUid(otherUid);
+        if (!currentUser || !other || other.uid === currentUser.uid || !giveId || !getId) {
           setMsg(tradeMsg, "Falta elegir jugador o cosas con qué intercambiar.", false);
           return;
         }
-        if (!owns(currentUser, giveId) || !owns(other, getId)) {
-          setMsg(tradeMsg, "Ese intercambio ya no se puede: alguien ya no tiene esa cosa.", false);
-          refreshAccountUI();
-          return;
-        }
-        currentUser.inventory.splice(currentUser.inventory.indexOf(giveId), 1);
-        other.inventory.splice(other.inventory.indexOf(getId), 1);
-        currentUser.inventory.push(getId);
-        other.inventory.push(giveId);
-        setMsg(tradeMsg, "¡Intercambio hecho! Diste " + shopItem(giveId).name + " a " + other.name +
-          " y recibiste " + shopItem(getId).name + ".", true);
-        refreshAccountUI();
+        var myRef = fbDb.collection("users").doc(currentUser.uid);
+        var theirRef = fbDb.collection("users").doc(other.uid);
+        var btn = document.getElementById("btn-trade");
+        btn.disabled = true;
+        fbDb.runTransaction(function (tx) {
+          return Promise.all([tx.get(myRef), tx.get(theirRef)]).then(function (docs) {
+            var mine = docs[0], theirs = docs[1];
+            if (!mine.exists || !theirs.exists) throw "sin-perfil";
+            var myInv = (mine.data().inventory || []).slice();
+            var theirInv = (theirs.data().inventory || []).slice();
+            if (myInv.indexOf(giveId) === -1 || theirInv.indexOf(getId) === -1) throw "ya-no";
+            myInv.splice(myInv.indexOf(giveId), 1);
+            theirInv.splice(theirInv.indexOf(getId), 1);
+            // Si el otro ya tiene lo que le doy (o yo ya tengo lo que recibo), no duplicar.
+            if (theirInv.indexOf(giveId) === -1) theirInv.push(giveId);
+            if (myInv.indexOf(getId) === -1) myInv.push(getId);
+            tx.update(myRef, { inventory: myInv });
+            tx.update(theirRef, { inventory: theirInv });
+          });
+        }).then(function () {
+          setMsg(tradeMsg, "¡Intercambio hecho! Diste " + shopItem(giveId).name + " a " + other.name +
+            " y recibiste " + shopItem(getId).name + ".", true);
+        }).catch(function (e) {
+          if (e === "ya-no") setMsg(tradeMsg, "Ese intercambio ya no se puede: alguien ya no tiene esa cosa.", false);
+          else setMsg(tradeMsg, fbErrorText(e), false);
+        }).then(function () { refreshAccountUI(); });
+      }
+
+      // Sesión y datos en vivo desde Firebase
+      function initFirebaseListeners() {
+        if (!fbReady) { refreshAccountUI(); return; }
+        fbDb.collection("users").orderBy("wins", "desc").limit(50).onSnapshot(function (snap) {
+          remoteUsers = [];
+          snap.forEach(function (doc) { remoteUsers.push(profileFromDoc(doc)); });
+          setFbStatus("Conectado a Firebase (ahorcado-fc1d1).", true);
+          renderRanking();
+          renderTrade();
+        }, function (e) { setFbStatus(fbErrorText(e), false); });
+        fbAuth.onAuthStateChanged(function (user) {
+          if (unsubMine) { unsubMine(); unsubMine = null; }
+          if (!user) {
+            var wasLogged = !!currentUser;
+            currentUser = null;
+            wins = 0; losses = 0;
+            winsEl.textContent = "0";
+            lossesEl.textContent = "0";
+            if (wasLogged) setMsg(authMsg, "Sesión cerrada. Sigues jugando como invitado.", true);
+            refreshAccountUI();
+            return;
+          }
+          unsubMine = fbDb.collection("users").doc(user.uid).onSnapshot(function (doc) {
+            if (!doc.exists) {
+              // La cuenta de Auth existe pero falta su perfil: lo creamos con el nombre guardado o el del correo.
+              var guess = (user.email || "jugador@ahorcado.app").split("@")[0];
+              fbDb.collection("users").doc(user.uid).set({
+                name: guess, nameLower: nameKey(guess), wins: 0, losses: 0, coins: 50, inventory: [],
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              }).catch(function (e) { setFbStatus(fbErrorText(e), false); });
+              return;
+            }
+            currentUser = profileFromDoc(doc);
+            syncScoreToUser();
+            refreshAccountUI();
+          }, function (e) { setFbStatus(fbErrorText(e), false); });
+        });
       }
 
       document.getElementById("btn-register").addEventListener("click", registerUser);
@@ -1378,6 +1561,7 @@
       buildClassified();
       newGame();
       refreshAccountUI();
+      initFirebaseListeners();
     </script>
   </body>
 </html>
