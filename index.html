@@ -392,6 +392,68 @@
       }
       .remaining-line { font-size: .88rem; font-weight: 700; color: var(--ink); margin: 0 0 10px; }
       .remaining-line span { color: var(--muted); font-weight: 600; }
+      /* Perfiles, ranking, tienda e intercambio (solo en esta sesión) */
+      .extra { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+      .extra h2 { font-size: 1.05rem; margin: 0 0 4px; }
+      .extra .csub { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+      .form-grid { display: grid; gap: 8px; margin-bottom: 8px; }
+      .form-grid input, .form-grid select {
+        width: 100%; font: inherit; font-size: .95rem; color: var(--ink);
+        background: var(--key); border: 1px solid var(--line); border-radius: 9px;
+        padding: 10px 12px; min-height: 44px;
+      }
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn-main {
+        flex: 1; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+        font: inherit; font-weight: 700; font-size: .92rem; padding: 10px 14px; cursor: pointer; min-height: 44px;
+      }
+      .btn-ghost {
+        flex: 1; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink);
+        font: inherit; font-weight: 700; font-size: .92rem; padding: 10px 14px; cursor: pointer; min-height: 44px;
+      }
+      .btn-main:disabled, .btn-ghost:disabled { opacity: .5; cursor: default; }
+      .form-msg { font-size: .88rem; font-weight: 600; min-height: 1.3em; margin: 8px 0 0; }
+      .form-msg.err { color: var(--bad); }
+      .form-msg.ok { color: var(--good); }
+      .who-line { font-size: .95rem; margin: 0 0 10px; }
+      .coins-pill {
+        display: inline-block; font-weight: 800; font-size: .85rem; padding: 2px 10px;
+        border-radius: 999px; background: var(--key-used-good); color: var(--ink); margin-left: 6px;
+      }
+      .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .rank-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        border: 1px solid var(--line); border-radius: 9px; background: var(--key);
+        padding: 8px 12px; font-size: .92rem;
+      }
+      .rank-row.me { border-color: var(--accent); }
+      .rank-row .rname { font-weight: 700; }
+      .rank-row .rscore { font-weight: 800; white-space: nowrap; }
+      .rank-empty { color: var(--muted); font-size: .9rem; margin: 0; }
+      .avatar-box {
+        display: flex; gap: 14px; align-items: center;
+        border: 1px solid var(--line); border-radius: 12px; background: var(--key); padding: 12px; margin-bottom: 12px;
+      }
+      .avatar-box svg { flex: 0 0 92px; width: 92px; height: 110px; }
+      .avatar-info p { margin: 0 0 4px; font-size: .9rem; }
+      .avatar-info .a-name { font-weight: 800; font-size: 1rem; }
+      .tool-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .shop-item {
+        border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 10px 12px;
+        display: flex; flex-direction: column; gap: 4px;
+      }
+      .shop-item .s-name { font-weight: 800; font-size: .95rem; }
+      .shop-item .s-desc { font-size: .82rem; color: var(--muted); line-height: 1.35; flex: 1; }
+      .shop-item .s-price { font-weight: 800; font-size: .9rem; }
+      .shop-item button {
+        border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+        font: inherit; font-weight: 700; font-size: .88rem; padding: 8px 12px; cursor: pointer; min-height: 40px;
+      }
+      .shop-item button.owned { background: var(--key); color: var(--ink); border: 1px solid var(--line); }
+      .shop-item button:disabled { opacity: .5; cursor: default; }
+      .shop-cat { font-size: .85rem; font-weight: 800; color: var(--muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+      @media (max-width: 420px) { .shop-grid { grid-template-columns: 1fr; } }
       @media (max-width: 420px) {
         .qgrid { grid-template-columns: 1fr; }
       }
@@ -473,6 +535,86 @@
         <div class="bar">
           <p class="score">Ganadas <strong id="wins">0</strong> · Perdidas <strong id="losses">0</strong></p>
           <button type="button" class="new-btn" id="new-game">Nuevo elemento</button>
+        </div>
+
+        <div class="extra" aria-label="Perfil de jugador">
+          <h2>Tu perfil</h2>
+          <p class="csub">Crea tu usuario con contraseña o entra con uno ya creado en este teléfono. Los perfiles, las monedas y las compras viven <strong>solo mientras la página está abierta</strong>: para cuentas que se guarden entre teléfonos hace falta conectar un proyecto de Firebase, y eso todavía no está conectado aquí. MediaFire no sirve para esto: solo guarda archivos, no usuarios ni puntajes.</p>
+          <p class="who-line" id="who-line">Estás jugando como <strong>Invitado</strong>: tus palabras no se guardan en el ranking.</p>
+          <div id="auth-forms">
+            <div class="form-grid">
+              <input type="text" id="auth-user" placeholder="Usuario" autocomplete="username" maxlength="20" />
+              <input type="password" id="auth-pass" placeholder="Contraseña" autocomplete="current-password" maxlength="30" />
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-main" id="btn-register">Registrarme</button>
+              <button type="button" class="btn-ghost" id="btn-login">Entrar</button>
+            </div>
+          </div>
+          <div class="btn-row" id="logout-row" hidden>
+            <button type="button" class="btn-ghost" id="btn-logout">Cerrar sesión</button>
+          </div>
+          <p class="form-msg" id="auth-msg" role="status"></p>
+        </div>
+
+        <div class="extra" aria-label="Ranking de palabras completadas">
+          <h2>Ranking · ¿Quién ha completado más palabras?</h2>
+          <p class="csub">Cada palabra que ganas suma 1 al ranking y te da <strong>30 monedas</strong> para la tienda.</p>
+          <p class="rank-empty" id="rank-empty">Todavía no hay perfiles registrados en esta sesión. Crea el tuyo arriba y gana una palabra para aparecer aquí.</p>
+          <ol class="rank-list" id="rank-list"></ol>
+        </div>
+
+        <div class="extra" aria-label="Tu personaje y tienda">
+          <h2>Tu personaje</h2>
+          <div class="avatar-box">
+            <svg viewBox="0 0 92 110" aria-hidden="true">
+              <path id="av-hat" d="" fill="#0e7a4f" />
+              <rect id="av-scarf" x="30" y="34" width="32" height="0" rx="4" fill="#c0392b" />
+              <circle cx="46" cy="24" r="14" fill="none" stroke="var(--ink)" stroke-width="3.5" />
+              <line id="av-body" x1="46" y1="40" x2="46" y2="72" stroke="#5c6f66" stroke-width="7" stroke-linecap="round" />
+              <line x1="46" y1="50" x2="28" y2="62" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" />
+              <line id="av-arm-tool" x1="46" y1="50" x2="64" y2="62" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" />
+              <g id="av-tool" style="display:none">
+                <circle cx="70" cy="66" r="7" fill="none" stroke="var(--ink)" stroke-width="3" />
+                <line x1="65" y1="61" x2="58" y2="54" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" />
+              </g>
+              <path id="av-shield" d="M74 44 l10 4 v8 c0 7 -5 11 -10 13 c-5 -2 -10 -6 -10 -13 v-8 z" fill="none" stroke="var(--ink)" stroke-width="3" style="display:none" />
+              <line x1="46" y1="72" x2="32" y2="98" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" />
+              <line x1="46" y1="72" x2="60" y2="98" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round" />
+            </svg>
+            <div class="avatar-info">
+              <p class="a-name" id="av-name">Invitado</p>
+              <p id="av-wearing">Sin ropa comprada todavía.</p>
+              <p id="av-tools">Sin herramientas.</p>
+            </div>
+          </div>
+          <div class="tool-row">
+            <button type="button" class="btn-ghost" id="btn-use-lupa">Usar lupa: revela una letra</button>
+            <button type="button" class="btn-ghost" id="btn-use-escudo">Usar escudo: quita un fallo</button>
+          </div>
+          <p class="form-msg" id="tool-msg" role="status"></p>
+
+          <h2 style="margin-top:16px">Tienda</h2>
+          <p class="csub">Compra con las monedas que ganas completando palabras. Lo que compres es de tu perfil y se lo puedes intercambiar a otro jugador de este mismo teléfono.</p>
+          <p class="shop-cat">Ropa para tu personaje</p>
+          <div class="shop-grid" id="shop-ropa"></div>
+          <p class="shop-cat">Herramientas para jugar</p>
+          <div class="shop-grid" id="shop-herramientas"></div>
+          <p class="form-msg" id="shop-msg" role="status"></p>
+        </div>
+
+        <div class="extra" aria-label="Intercambio entre jugadores">
+          <h2>Intercambio</h2>
+          <p class="csub">Intercambia tus cosas con otro perfil registrado en este mismo teléfono: eliges qué das, qué recibes, y el cambio se hace al momento entre los dos perfiles.</p>
+          <div class="form-grid">
+            <select id="trade-user" aria-label="Jugador con quien intercambiar"></select>
+            <select id="trade-give" aria-label="Lo que tú das"></select>
+            <select id="trade-get" aria-label="Lo que recibes"></select>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-main" id="btn-trade">Intercambiar</button>
+          </div>
+          <p class="form-msg" id="trade-msg" role="status"></p>
         </div>
 
         <div class="classified" aria-label="Elementos clasificados por grupo">
@@ -740,6 +882,8 @@
         moveNum = 1;
         asked = {};
         askedCount = 0;
+        lupaUsed = false;
+        escudoUsed = false;
 
         tileNum.textContent = current.n;
 
@@ -805,6 +949,7 @@
           noteLetters.textContent = "Después de la pregunta";
           noteQuestions.textContent = "Te toca · quedan " + questionsLeft() + " · o salta";
         }
+        if (typeof updateToolButtons === "function") updateToolButtons();
       }
 
       function endTurn() {
@@ -836,7 +981,15 @@
         var won = answer.split("").every(function (l) { return guessed[l]; });
         if (won) {
           over = true;
-          wins++;
+          if (currentUser) {
+            currentUser.wins++;
+            currentUser.coins += 30;
+            wins = currentUser.wins;
+            refreshAccountUI();
+            setMsg(shopMsg, "Ganaste 30 monedas. Saldo: " + currentUser.coins + ".", true);
+          } else {
+            wins++;
+          }
           winsEl.textContent = wins;
           statusEl.innerHTML = "<span class='win'><strong>¡Ganaste!</strong></span> Era <strong>" +
             prettyName(current.name) + "</strong> (" + current.sym + "), número atómico " + current.n +
@@ -846,7 +999,13 @@
         }
         if (misses >= MAX_MISSES) {
           over = true;
-          losses++;
+          if (currentUser) {
+            currentUser.losses++;
+            losses = currentUser.losses;
+            refreshAccountUI();
+          } else {
+            losses++;
+          }
           lossesEl.textContent = losses;
           renderWord(true);
           statusEl.innerHTML = "<span class='lose'><strong>Perdiste.</strong></span> Era <strong>" +
@@ -903,10 +1062,322 @@
         if (/^[A-ZÑ]$/.test(letter) && keyButtons[letter]) guessLetter(letter);
       });
 
+      /* ---------- Perfiles, ranking, tienda e intercambio ----------
+         Todo vive en memoria, solo en esta sesión y en este teléfono:
+         sin servidor no hay cuentas entre dispositivos. Para eso haría
+         falta conectar un proyecto de Firebase (MediaFire no guarda
+         usuarios ni puntajes, solo archivos). */
+      var SHOP = [
+        { id: "gorra", name: "Gorra verde", type: "ropa", price: 30, desc: "Una gorra verde para tu personaje." },
+        { id: "sombrero", name: "Sombrero", type: "ropa", price: 60, desc: "Sombrero de ala ancha para tu personaje." },
+        { id: "camiseta-azul", name: "Camiseta azul", type: "ropa", price: 40, desc: "Cambia el torso de tu personaje a azul." },
+        { id: "camiseta-roja", name: "Camiseta roja", type: "ropa", price: 40, desc: "Cambia el torso de tu personaje a rojo." },
+        { id: "bufanda", name: "Bufanda roja", type: "ropa", price: 25, desc: "Una bufanda roja para tu personaje." },
+        { id: "lupa", name: "Lupa", type: "herramienta", price: 50, desc: "En una partida, revela una letra de la palabra sin gastar fallo. Un uso por partida." },
+        { id: "escudo", name: "Escudo", type: "herramienta", price: 60, desc: "En una partida, quita un fallo ya cometido. Un uso por partida." }
+      ];
+      function shopItem(id) {
+        for (var i = 0; i < SHOP.length; i++) if (SHOP[i].id === id) return SHOP[i];
+        return null;
+      }
+
+      var users = []; // { name, pass, wins, losses, coins, inventory: [ids] }
+      var currentUser = null;
+      var lupaUsed = false;
+      var escudoUsed = false;
+
+      var authUserEl = document.getElementById("auth-user");
+      var authPassEl = document.getElementById("auth-pass");
+      var authMsg = document.getElementById("auth-msg");
+      var authForms = document.getElementById("auth-forms");
+      var logoutRow = document.getElementById("logout-row");
+      var whoLine = document.getElementById("who-line");
+      var rankList = document.getElementById("rank-list");
+      var rankEmpty = document.getElementById("rank-empty");
+      var shopMsg = document.getElementById("shop-msg");
+      var toolMsg = document.getElementById("tool-msg");
+      var tradeMsg = document.getElementById("trade-msg");
+
+      function setMsg(el, text, ok) {
+        if (!el) return;
+        el.textContent = text;
+        el.className = "form-msg " + (ok ? "ok" : "err");
+      }
+      function findUser(name) {
+        var key = (name || "").trim().toLowerCase();
+        for (var i = 0; i < users.length; i++) if (users[i].name.toLowerCase() === key) return users[i];
+        return null;
+      }
+      function owns(user, id) { return !!user && user.inventory.indexOf(id) !== -1; }
+
+      function registerUser() {
+        var name = authUserEl.value.trim();
+        var pass = authPassEl.value;
+        if (name.length < 2) { setMsg(authMsg, "Pon un usuario de al menos 2 letras.", false); return; }
+        if (pass.length < 4) { setMsg(authMsg, "La contraseña debe tener al menos 4 caracteres.", false); return; }
+        if (findUser(name)) { setMsg(authMsg, "Ese usuario ya existe en esta sesión. Entra con su contraseña.", false); return; }
+        var u = { name: name, pass: pass, wins: 0, losses: 0, coins: 50, inventory: [] };
+        users.push(u);
+        currentUser = u;
+        authPassEl.value = "";
+        setMsg(authMsg, "¡Listo, " + name + "! Empezaste con 50 monedas de bienvenida.", true);
+        syncScoreToUser();
+        refreshAccountUI();
+        newGame();
+      }
+
+      function loginUser() {
+        var name = authUserEl.value.trim();
+        var pass = authPassEl.value;
+        var u = findUser(name);
+        if (!u) { setMsg(authMsg, "Ese usuario no existe en esta sesión. Regístralo primero.", false); return; }
+        if (u.pass !== pass) { setMsg(authMsg, "Contraseña incorrecta.", false); return; }
+        currentUser = u;
+        authPassEl.value = "";
+        setMsg(authMsg, "Hola de nuevo, " + u.name + ".", true);
+        syncScoreToUser();
+        refreshAccountUI();
+        newGame();
+      }
+
+      function logoutUser() {
+        currentUser = null;
+        wins = 0; losses = 0;
+        winsEl.textContent = "0";
+        lossesEl.textContent = "0";
+        setMsg(authMsg, "Sesión cerrada. Sigues jugando como invitado.", true);
+        refreshAccountUI();
+        newGame();
+      }
+
+      function syncScoreToUser() {
+        wins = currentUser ? currentUser.wins : 0;
+        losses = currentUser ? currentUser.losses : 0;
+        winsEl.textContent = wins;
+        lossesEl.textContent = losses;
+      }
+
+      function refreshAccountUI() {
+        // Quién está jugando
+        if (currentUser) {
+          whoLine.innerHTML = "Estás jugando como <strong>" + currentUser.name + "</strong>" +
+            "<span class='coins-pill'>" + currentUser.coins + " monedas</span>";
+          authForms.hidden = true;
+          logoutRow.hidden = false;
+        } else {
+          whoLine.innerHTML = "Estás jugando como <strong>Invitado</strong>: tus palabras no se guardan en el ranking.";
+          authForms.hidden = false;
+          logoutRow.hidden = true;
+        }
+        // Ranking: más palabras completadas primero
+        rankList.innerHTML = "";
+        rankEmpty.style.display = users.length ? "none" : "";
+        var sorted = users.slice().sort(function (a, b) { return b.wins - a.wins || a.name.localeCompare(b.name); });
+        sorted.forEach(function (u, i) {
+          var li = document.createElement("li");
+          li.className = "rank-row" + (currentUser === u ? " me" : "");
+          var left = document.createElement("span");
+          left.className = "rname";
+          left.textContent = (i + 1) + ". " + u.name + (currentUser === u ? " (tú)" : "");
+          var right = document.createElement("span");
+          right.className = "rscore";
+          right.textContent = u.wins + (u.wins === 1 ? " palabra" : " palabras");
+          li.appendChild(left);
+          li.appendChild(right);
+          rankList.appendChild(li);
+        });
+        renderAvatar();
+        renderShop();
+        renderTrade();
+        updateToolButtons();
+      }
+
+      function renderAvatar() {
+        var nameEl = document.getElementById("av-name");
+        var wearingEl = document.getElementById("av-wearing");
+        var toolsEl = document.getElementById("av-tools");
+        var hat = document.getElementById("av-hat");
+        var scarf = document.getElementById("av-scarf");
+        var body = document.getElementById("av-body");
+        var tool = document.getElementById("av-tool");
+        var shield = document.getElementById("av-shield");
+        nameEl.textContent = currentUser ? currentUser.name : "Invitado";
+        var ropa = currentUser ? currentUser.inventory.filter(function (id) { return shopItem(id).type === "ropa"; }) : [];
+        var herr = currentUser ? currentUser.inventory.filter(function (id) { return shopItem(id).type === "herramienta"; }) : [];
+        wearingEl.textContent = ropa.length
+          ? "Lleva puesto: " + ropa.map(function (id) { return shopItem(id).name; }).join(", ") + "."
+          : "Sin ropa comprada todavía.";
+        toolsEl.textContent = herr.length
+          ? "Herramientas: " + herr.map(function (id) { return shopItem(id).name; }).join(", ") + "."
+          : "Sin herramientas.";
+        // Dibujo según lo comprado
+        if (owns(currentUser, "sombrero")) hat.setAttribute("d", "M18 14 h56 v5 h-56 z M32 14 v-4 a14 7 0 0 1 28 0 v4 z");
+        else if (owns(currentUser, "gorra")) hat.setAttribute("d", "M30 13 a16 10 0 0 1 32 0 z M58 12 h16 v4 h-16 z");
+        else hat.setAttribute("d", "");
+        scarf.setAttribute("height", owns(currentUser, "bufanda") ? "8" : "0");
+        body.setAttribute("stroke", owns(currentUser, "camiseta-roja") ? "#c0392b" : (owns(currentUser, "camiseta-azul") ? "#2471a3" : "#5c6f66"));
+        tool.style.display = owns(currentUser, "lupa") ? "" : "none";
+        shield.style.display = owns(currentUser, "escudo") ? "" : "none";
+      }
+
+      function renderShop() {
+        [["ropa", document.getElementById("shop-ropa")], ["herramientas", document.getElementById("shop-herramientas")]].forEach(function (pair) {
+          var type = pair[0] === "ropa" ? "ropa" : "herramienta";
+          var box = pair[1];
+          box.innerHTML = "";
+          SHOP.filter(function (it) { return it.type === type; }).forEach(function (it) {
+            var card = document.createElement("div");
+            card.className = "shop-item";
+            var n = document.createElement("span"); n.className = "s-name"; n.textContent = it.name;
+            var d = document.createElement("span"); d.className = "s-desc"; d.textContent = it.desc;
+            var p = document.createElement("span"); p.className = "s-price"; p.textContent = it.price + " monedas";
+            var b = document.createElement("button");
+            b.type = "button";
+            var owned = owns(currentUser, it.id);
+            if (owned) { b.textContent = "Ya es tuyo"; b.className = "owned"; b.disabled = true; }
+            else if (!currentUser) { b.textContent = "Crea tu perfil para comprar"; b.disabled = true; }
+            else if (currentUser.coins < it.price) { b.textContent = "Te faltan monedas"; b.disabled = true; }
+            else { b.textContent = "Comprar"; }
+            b.addEventListener("click", function () { buyItem(it.id); });
+            card.appendChild(n); card.appendChild(d); card.appendChild(p); card.appendChild(b);
+            box.appendChild(card);
+          });
+        });
+      }
+
+      function buyItem(id) {
+        if (!currentUser) return;
+        var it = shopItem(id);
+        if (!it || owns(currentUser, id) || currentUser.coins < it.price) return;
+        currentUser.coins -= it.price;
+        currentUser.inventory.push(id);
+        setMsg(shopMsg, "Compraste " + it.name + " por " + it.price + " monedas. Te quedan " + currentUser.coins + ".", true);
+        refreshAccountUI();
+      }
+
+      function updateToolButtons() {
+        var lupaBtn = document.getElementById("btn-use-lupa");
+        var escBtn = document.getElementById("btn-use-escudo");
+        if (lupaBtn) lupaBtn.disabled = !(currentUser && owns(currentUser, "lupa") && !over && !lupaUsed);
+        if (escBtn) escBtn.disabled = !(currentUser && owns(currentUser, "escudo") && !over && !escudoUsed && misses > 0);
+      }
+
+      function useLupa() {
+        if (!currentUser || !owns(currentUser, "lupa") || over || lupaUsed) return;
+        var hidden = answer.split("").filter(function (l) { return !guessed[l]; });
+        if (!hidden.length) return;
+        var letter = hidden[Math.floor(Math.random() * hidden.length)];
+        lupaUsed = true;
+        guessed[letter] = true;
+        if (keyButtons[letter]) keyButtons[letter].classList.add("hit");
+        renderWord(false);
+        setMsg(toolMsg, "La lupa reveló la letra " + letter + ". No gastó tu turno de letra/pregunta.", true);
+        var won = answer.split("").every(function (l) { return guessed[l]; });
+        if (won) {
+          over = true;
+          currentUser.wins++;
+          currentUser.coins += 30;
+          wins = currentUser.wins;
+          winsEl.textContent = wins;
+          statusEl.innerHTML = "<span class='win'><strong>¡Ganaste!</strong></span> Era <strong>" +
+            prettyName(current.name) + "</strong> (" + current.sym + "), número atómico " + current.n + ".";
+          updateTurnUI();
+        }
+        refreshAccountUI();
+      }
+
+      function useEscudo() {
+        if (!currentUser || !owns(currentUser, "escudo") || over || escudoUsed || misses <= 0) return;
+        escudoUsed = true;
+        misses--;
+        if (parts[misses]) parts[misses].classList.remove("on");
+        setMsg(toolMsg, "El escudo quitó un fallo. Te quedan " + (MAX_MISSES - misses) + " fallos.", true);
+        refreshAccountUI();
+      }
+
+      function fillItemSelect(sel, user) {
+        sel.innerHTML = "";
+        if (!user || !user.inventory.length) {
+          var o = document.createElement("option");
+          o.value = "";
+          o.textContent = "Sin cosas para intercambiar";
+          sel.appendChild(o);
+          return;
+        }
+        user.inventory.forEach(function (id) {
+          var o = document.createElement("option");
+          o.value = id;
+          o.textContent = shopItem(id).name;
+          sel.appendChild(o);
+        });
+      }
+
+      function renderTrade() {
+        var userSel = document.getElementById("trade-user");
+        var giveSel = document.getElementById("trade-give");
+        var getSel = document.getElementById("trade-get");
+        var btn = document.getElementById("btn-trade");
+        var prev = userSel.value;
+        userSel.innerHTML = "";
+        var others = users.filter(function (u) { return u !== currentUser; });
+        if (!currentUser) {
+          var o = document.createElement("option");
+          o.value = ""; o.textContent = "Primero entra con tu perfil";
+          userSel.appendChild(o);
+        } else if (!others.length) {
+          var o2 = document.createElement("option");
+          o2.value = ""; o2.textContent = "No hay otro jugador registrado todavía";
+          userSel.appendChild(o2);
+        } else {
+          others.forEach(function (u) {
+            var o3 = document.createElement("option");
+            o3.value = u.name; o3.textContent = u.name;
+            userSel.appendChild(o3);
+          });
+          if (prev && findUser(prev) && findUser(prev) !== currentUser) userSel.value = prev;
+        }
+        var other = currentUser ? findUser(userSel.value) : null;
+        fillItemSelect(giveSel, currentUser);
+        fillItemSelect(getSel, other && other !== currentUser ? other : null);
+        btn.disabled = !(currentUser && other && other !== currentUser && giveSel.value && getSel.value);
+      }
+
+      function doTrade() {
+        var other = findUser(document.getElementById("trade-user").value);
+        var giveId = document.getElementById("trade-give").value;
+        var getId = document.getElementById("trade-get").value;
+        if (!currentUser || !other || other === currentUser || !giveId || !getId) {
+          setMsg(tradeMsg, "Falta elegir jugador o cosas con qué intercambiar.", false);
+          return;
+        }
+        if (!owns(currentUser, giveId) || !owns(other, getId)) {
+          setMsg(tradeMsg, "Ese intercambio ya no se puede: alguien ya no tiene esa cosa.", false);
+          refreshAccountUI();
+          return;
+        }
+        currentUser.inventory.splice(currentUser.inventory.indexOf(giveId), 1);
+        other.inventory.splice(other.inventory.indexOf(getId), 1);
+        currentUser.inventory.push(getId);
+        other.inventory.push(giveId);
+        setMsg(tradeMsg, "¡Intercambio hecho! Diste " + shopItem(giveId).name + " a " + other.name +
+          " y recibiste " + shopItem(getId).name + ".", true);
+        refreshAccountUI();
+      }
+
+      document.getElementById("btn-register").addEventListener("click", registerUser);
+      document.getElementById("btn-login").addEventListener("click", loginUser);
+      document.getElementById("btn-logout").addEventListener("click", logoutUser);
+      document.getElementById("btn-use-lupa").addEventListener("click", useLupa);
+      document.getElementById("btn-use-escudo").addEventListener("click", useEscudo);
+      document.getElementById("btn-trade").addEventListener("click", doTrade);
+      document.getElementById("trade-user").addEventListener("change", renderTrade);
+      authPassEl.addEventListener("keydown", function (e) { if (e.key === "Enter") loginUser(); });
+
       buildKeyboard();
       buildQuestions();
       buildClassified();
       newGame();
+      refreshAccountUI();
     </script>
   </body>
 </html>
